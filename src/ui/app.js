@@ -805,6 +805,49 @@ function bindDirectOpenHandler() {
   return true;
 }
 
+function findAnchorTargetById(id) {
+  if (!document || typeof document.querySelectorAll !== "function") {
+    return null;
+  }
+
+  const elements = document.querySelectorAll("[id]");
+  for (const element of elements) {
+    if (element.getAttribute("id") === id) {
+      return element;
+    }
+  }
+
+  return null;
+}
+
+function handleAnchorClick(_event, anchor) {
+  const href = anchor && anchor.getAttribute ? anchor.getAttribute("href") : null;
+  if (typeof href === "string" && href.startsWith("#")) {
+    try {
+      let fragment = href.slice(1);
+      try { fragment = decodeURIComponent(fragment); } catch (_error) {} // comrak encodes CJK hrefs
+      const target = findAnchorTargetById(fragment);
+      if (target) target.scrollIntoView(true);
+    } catch (_error) {}
+  }
+  return false; // observe only
+}
+
+function handleNavigationEvent() {
+  // consume: blocks default document load (Issue #16)
+  return true;
+}
+
+function bindLinkHandlers() {
+  if (!document || typeof document.on !== "function") {
+    return false;
+  }
+
+  document.on("^navigation", handleNavigationEvent);
+  document.on("^click", "[data-markdown-body] a[href]", handleAnchorClick);
+  return true;
+}
+
 function bindSearchHandlers() {
   const searchInputEl = searchInput();
   if (!searchInputEl) {
@@ -1267,6 +1310,7 @@ function initializeInteractions() {
     interactionsInitialized = true;
     bindDelegatedClickHandler();
     bindDirectOpenHandler();
+    bindLinkHandlers();
     bindSearchHandlers();
     bindKeyboardShortcuts();
     bindTitlebarRecentFilesContextMenu();
@@ -1305,6 +1349,9 @@ if (typeof globalThis !== "undefined") {
   globalThis.__mdlumaTestHooks = Object.assign({}, globalThis.__mdlumaTestHooks, {
     handleClick,
     handleMarkdownContextMenu,
+    handleNavigationEvent,
+    handleAnchorClick,
+    findAnchorTargetById,
     hasLoadedDocument,
     markdownContextMenuHtml,
     handleRecentFileMenuClick,
