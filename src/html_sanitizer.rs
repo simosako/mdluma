@@ -405,6 +405,11 @@ fn is_allowed_render_body_attribute(tag_name: &str, attribute: &str) -> bool {
     match tag_name.to_ascii_lowercase().as_str() {
         "a" => attribute.eq_ignore_ascii_case("href"),
         "details" => attribute.eq_ignore_ascii_case("open"),
+        // Heading anchor IDs (GitHub-style slugs) enable in-document fragment
+        // links; `id` stays disallowed on every other element (Issue #16).
+        "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => {
+            attribute.eq_ignore_ascii_case("id")
+        }
         "img" => {
             attribute.eq_ignore_ascii_case("src")
                 || attribute.eq_ignore_ascii_case("alt")
@@ -715,5 +720,69 @@ mod tests {
             filter_safe_highlight_style("color:red;malformed"),
             "color:red"
         );
+    }
+
+    #[test]
+    fn heading_id_attribute_passes_through_sanitizer() {
+        let result = sanitize_body_html(
+            r#"<h2 id="developer-resources">Developer Resources</h2>"#,
+            None,
+        );
+
+        assert_eq!(
+            result,
+            r#"<h2 id="developer-resources">Developer Resources</h2>"#
+        );
+    }
+
+    #[test]
+    fn non_heading_id_attribute_is_stripped() {
+        let result = sanitize_body_html(r#"<div id="anchor" class="note">text</div>"#, None);
+
+        assert!(result.contains(r#"class="note""#));
+        assert!(!result.contains("id="), "{}", result);
+        assert!(result.contains("<div "));
+        assert!(result.contains(">text</div>"));
+    }
+
+    #[test]
+    fn heading_id_keeps_event_handler_attributes_stripped() {
+        let result = sanitize_body_html(
+            r#"<h2 id="guide" onclick="alert(1)" onmouseover="alert(2)">Guide</h2>"#,
+            None,
+        );
+
+        assert!(result.contains(r#"id="guide""#));
+        assert!(!result.contains("onclick"), "{}", result);
+        assert!(!result.contains("onmouseover"), "{}", result);
+    }
+
+    #[test]
+    fn heading_id_value_is_kept_verbatim_without_attribute_breakout() {
+        // comrak escapes `"` as &quot; inside attribute values; the sanitizer
+        // must keep the value verbatim (it cannot terminate the attribute).
+        let result = sanitize_body_html(r#"<h2 id="a&quot;b">T</h2>"#, None);
+
+        assert!(result.contains(r#"id="a&quot;b""#), "{}", result);
+    }
+
+    #[test]
+    fn comrak_heading_anchor_markup_keeps_href_and_class_only() {
+        // comrak emits this inline anchor after heading text when
+        // header_id_prefix is enabled; aria-label/data-* stay disallowed.
+        let result = sanitize_body_html(
+            concat!(
+                r##"<h2 id="developer-resources">Developer Resources"##,
+                r##"<a href="#developer-resources" aria-label="Link to heading 'Developer Resources'" "##,
+                r##"data-heading-content="Developer Resources" class="anchor"></a></h2>"##
+            ),
+            None,
+        );
+
+        assert!(result.contains(r#"<h2 id="developer-resources">"#), "{}", result);
+        assert!(result.contains(r##"href="#developer-resources""##), "{}", result);
+        assert!(result.contains(r#"class="anchor""#), "{}", result);
+        assert!(!result.contains("aria-label"), "{}", result);
+        assert!(!result.contains("data-heading-content"), "{}", result);
     }
 }

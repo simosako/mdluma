@@ -497,6 +497,250 @@ if (statusText !== "") {
     }
 
     #[test]
+    fn anchor_click_handler_scrolls_fragment_link_including_cjk() {
+        let assets = EmbeddedUiAssets::default();
+        let script = assets
+            .read_text_asset(UiTextAsset::AppJs)
+            .expect("read app js");
+
+        let output = run_node_assertions(
+            &script,
+            r##"
+const scrolled = [];
+
+const asciiTarget = {
+  getAttribute(name) {
+    return name === "id" ? "developer-resources" : null;
+  },
+  scrollIntoView(toTop) {
+    scrolled.push(toTop);
+  },
+};
+const cjkTarget = {
+  getAttribute(name) {
+    return name === "id" ? "使い方" : null;
+  },
+  scrollIntoView(toTop) {
+    scrolled.push(toTop);
+  },
+};
+
+global.document = {
+  readyState: "loading",
+  on() {},
+  addEventListener() {},
+  querySelector() {
+    return null;
+  },
+  querySelectorAll(selector) {
+    if (selector === "[id]") {
+      return [asciiTarget, cjkTarget];
+    }
+    return [];
+  },
+};
+
+eval(scriptSource);
+
+const hooks = globalThis.__mdlumaTestHooks;
+const anchor = (href) => ({
+  getAttribute(name) {
+    return name === "href" ? href : null;
+  },
+});
+
+if (hooks.handleAnchorClick({}, anchor("#使い方")) !== false) {
+  throw new Error("anchor click handler must not cancel the click event");
+}
+if (hooks.handleAnchorClick({}, anchor("#developer-resources")) !== false) {
+  throw new Error("anchor click handler must not cancel the click event");
+}
+if (JSON.stringify(scrolled) !== JSON.stringify([true, true])) {
+  throw new Error("fragment anchors should scroll with toTop=true, got: " + JSON.stringify(scrolled));
+}
+        "##,
+        );
+
+        assert!(output.status.success(), "{}", output.stderr);
+    }
+
+    #[test]
+    fn anchor_click_handler_decodes_percent_encoded_cjk_href() {
+        let assets = EmbeddedUiAssets::default();
+        let script = assets
+            .read_text_asset(UiTextAsset::AppJs)
+            .expect("read app js");
+
+        let output = run_node_assertions(
+            &script,
+            r##"
+const scrolled = [];
+
+const cjkTarget = {
+  getAttribute(name) {
+    return name === "id" ? "使い方" : null;
+  },
+  scrollIntoView(toTop) {
+    scrolled.push(toTop);
+  },
+};
+
+global.document = {
+  readyState: "loading",
+  on() {},
+  addEventListener() {},
+  querySelector() {
+    return null;
+  },
+  querySelectorAll(selector) {
+    if (selector === "[id]") {
+      return [cjkTarget];
+    }
+    return [];
+  },
+};
+
+eval(scriptSource);
+
+// comrak percent-encodes CJK fragment hrefs (使い方).
+const result = globalThis.__mdlumaTestHooks.handleAnchorClick(
+  {},
+  {
+    getAttribute(name) {
+      return name === "href" ? "#%E4%BD%BF%E3%81%84%E6%96%B9" : null;
+    },
+  }
+);
+
+if (result !== false) {
+  throw new Error("anchor click handler must not cancel the click event");
+}
+if (JSON.stringify(scrolled) !== JSON.stringify([true])) {
+  throw new Error("decoded CJK target should scroll once, got: " + JSON.stringify(scrolled));
+}
+        "##,
+        );
+
+        assert!(output.status.success(), "{}", output.stderr);
+    }
+
+    #[test]
+    fn anchor_click_handler_ignores_missing_target_and_non_fragment_links() {
+        let assets = EmbeddedUiAssets::default();
+        let script = assets
+            .read_text_asset(UiTextAsset::AppJs)
+            .expect("read app js");
+
+        let output = run_node_assertions(
+            &script,
+            r##"
+const scrolled = [];
+
+global.document = {
+  readyState: "loading",
+  on() {},
+  addEventListener() {},
+  querySelector() {
+    return null;
+  },
+  querySelectorAll(selector) {
+    if (selector === "[id]") {
+      return [
+        {
+          getAttribute(name) {
+            return name === "id" ? "developer-resources" : null;
+          },
+          scrollIntoView() {
+            scrolled.push(true);
+          },
+        },
+      ];
+    }
+    return [];
+  },
+};
+
+eval(scriptSource);
+
+const hooks = globalThis.__mdlumaTestHooks;
+const anchor = (href) => ({
+  getAttribute(name) {
+    return name === "href" ? href : null;
+  },
+});
+
+for (const href of ["#missing-anchor", "other.md", "https://example.com/doc", "#"]) {
+  hooks.handleAnchorClick({}, anchor(href));
+}
+
+if (scrolled.length !== 0) {
+  throw new Error("missing targets and non-fragment links must not scroll");
+}
+        "##,
+        );
+
+        assert!(output.status.success(), "{}", output.stderr);
+    }
+
+    #[test]
+    fn navigation_handler_consumes_events_without_scrolling() {
+        let assets = EmbeddedUiAssets::default();
+        let script = assets
+            .read_text_asset(UiTextAsset::AppJs)
+            .expect("read app js");
+
+        let output = run_node_assertions(
+            &script,
+            r##"
+const scrolled = [];
+
+global.document = {
+  readyState: "loading",
+  on() {},
+  addEventListener() {},
+  querySelector() {
+    return null;
+  },
+  querySelectorAll(selector) {
+    if (selector === "[id]") {
+      return [
+        {
+          getAttribute(name) {
+            return name === "id" ? "developer-resources" : null;
+          },
+          scrollIntoView() {
+            scrolled.push(true);
+          },
+        },
+      ];
+    }
+    return [];
+  },
+};
+
+eval(scriptSource);
+
+const hooks = globalThis.__mdlumaTestHooks;
+for (const event of [
+  { data: { url: "#developer-resources" } },
+  { data: { url: "other.md" } },
+  { data: { url: "https://example.com/doc" } },
+  {},
+]) {
+  if (hooks.handleNavigationEvent(event) !== true) {
+    throw new Error("navigation events must always be consumed");
+  }
+}
+
+if (scrolled.length !== 0) {
+  throw new Error("navigation consumption must not scroll; clicks own scrolling");
+}
+        "##,
+        );
+
+        assert!(output.status.success(), "{}", output.stderr);
+    }
+    #[test]
     fn markdown_context_menu_script_binds_directly_to_markdown_selection_host() {
         let assets = EmbeddedUiAssets::default();
         let script = assets

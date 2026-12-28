@@ -51,6 +51,9 @@ impl MarkdownOptions {
         // handled downstream by html_sanitizer::sanitize_body_html().
         options.extension.alerts = true;
         options.extension.cjk_friendly_emphasis = render_options.cjk_friendly_emphasis;
+        // Generate GitHub-style heading anchor IDs (empty prefix) so in-document
+        // links like [x](#heading-slug) can jump to headings (see Issue #16).
+        options.extension.header_id_prefix = Some(String::new());
         options.render.r#unsafe = true; // required for raw HTML in markdown; sanitized downstream by sanitize_body_html()
         options
     }
@@ -124,6 +127,119 @@ mod tests {
     }
 
     #[test]
+    fn gfm_viewer_options_enable_heading_anchor_ids() {
+        let options = MarkdownOptions::gfm_viewer(MarkdownRenderOptions::default());
+
+        assert_eq!(options.extension.header_id_prefix, Some(String::new()));
+    }
+
+    #[test]
+    fn renders_github_compatible_heading_anchor_ids() {
+        let source = source_document(
+            "anchors.md",
+            "## Developer Resources\n\n[Developer Resources](#developer-resources) links work.\n",
+        );
+
+        let rendered = ComrakMarkdownRenderer
+            .render(&source)
+            .expect("render heading anchors");
+
+        // comrak emits the heading with the GitHub-slug id plus an (empty)
+        // inline anchor element, mirroring GitHub's own markup.
+        assert!(
+            rendered
+                .html_body
+                .contains("<h2 id=\"developer-resources\">Developer Resources"),
+            "{}",
+            rendered.html_body
+        );
+        assert!(
+            rendered
+                .html_body
+                .contains("<a href=\"#developer-resources\""),
+            "{}",
+            rendered.html_body
+        );
+    }
+
+    #[test]
+    fn renders_cjk_heading_anchor_ids() {
+        let source = source_document("anchors-ja.md", "## 使い方\n");
+
+        let rendered = ComrakMarkdownRenderer
+            .render(&source)
+            .expect("render CJK heading anchor");
+
+        println!("CJK HEADING OUTPUT: {}", rendered.html_body);
+        assert!(
+            rendered.html_body.contains("<h2 id=\"使い方\">使い方"),
+            "{}",
+            rendered.html_body
+        );
+    }
+
+    #[test]
+    fn renders_cjk_fragment_links_percent_encoded_matching_gfm() {
+        let source = source_document("cjk-link.md", "[link](#使い方)\n\n## 使い方\n");
+
+        let rendered = ComrakMarkdownRenderer
+            .render(&source)
+            .expect("render cjk fragment link");
+
+        // comrak percent-encodes non-ASCII in hrefs (as GitHub does); the JS
+        // navigation layer decodes before matching heading ids.
+        assert!(
+            rendered
+                .html_body
+                .contains("<a href=\"#%E4%BD%BF%E3%81%84%E6%96%B9\">link</a>"),
+            "{}",
+            rendered.html_body
+        );
+        assert!(
+            rendered.html_body.contains("<h2 id=\"使い方\">"),
+            "{}",
+            rendered.html_body
+        );
+    }
+
+    #[test]
+    fn renders_duplicate_heading_anchor_ids_with_numeric_suffix() {
+        let source = source_document("anchors-dup.md", "## Notes\n\nfirst\n\n## Notes\n\nsecond\n");
+
+        let rendered = ComrakMarkdownRenderer
+            .render(&source)
+            .expect("render duplicate heading anchors");
+
+        assert!(
+            rendered.html_body.contains("<h2 id=\"notes\">Notes"),
+            "{}",
+            rendered.html_body
+        );
+        assert!(
+            rendered.html_body.contains("<h2 id=\"notes-1\">Notes"),
+            "{}",
+            rendered.html_body
+        );
+    }
+
+    #[test]
+    fn renders_punctuation_free_heading_anchor_ids() {
+        let source = source_document("anchors-punct.md", "## Ticks aren't \"quoted\"?\n");
+
+        let rendered = ComrakMarkdownRenderer
+            .render(&source)
+            .expect("render punctuation heading anchor");
+
+        assert!(
+            rendered
+                .html_body
+                .contains("<h2 id=\"ticks-arent-quoted\">Ticks aren't &quot;quoted&quot;?"),
+            "{}",
+            rendered.html_body
+        );
+    }
+
+    #[test]
     fn renders_gfm_markdown_as_html_body_fragment() {
         let source = source_document(
             "guide.md",
@@ -136,7 +252,7 @@ mod tests {
 
         assert_eq!(rendered.file_name, "guide.md");
         assert_eq!(rendered.base_dir, PathBuf::from(r"C:\\docs"));
-        assert!(rendered.html_body.contains("<h1>Guide</h1>"));
+        assert!(rendered.html_body.contains("<h1 id=\"guide\">Guide"));
         assert!(rendered.html_body.contains("<table>"));
         assert!(rendered.html_body.contains("<del>removed</del>"));
         assert!(
