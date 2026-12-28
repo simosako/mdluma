@@ -1,5 +1,5 @@
-use crate::sciter::ffi::SciterWindowHandle;
 use crate::ViewerError;
+use crate::sciter::ffi::SciterWindowHandle;
 use std::path::PathBuf;
 
 pub trait FileDialog {
@@ -85,7 +85,7 @@ fn pick_open_file(
     use std::os::windows::ffi::OsStringExt;
     use std::ptr::{null, null_mut};
 
-    use windows_sys::Win32::UI::WindowsAndMessaging::{GetAncestor, IsWindow, GA_ROOT};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GA_ROOT, GetAncestor, IsWindow};
 
     #[repr(C)]
     struct OpenFileNameW {
@@ -115,7 +115,7 @@ fn pick_open_file(
     }
 
     #[link(name = "Comdlg32")]
-    extern "system" {
+    unsafe extern "system" {
         fn GetOpenFileNameW(ofn: *mut OpenFileNameW) -> i32;
         fn CommDlgExtendedError() -> u32;
     }
@@ -210,7 +210,7 @@ fn widestr(value: &str) -> Vec<u16> {
 
 #[cfg(test)]
 mod tests {
-    use super::{pick_markdown_file_with, FileDialog, OpenFileResult, WindowsFileDialog};
+    use super::{FileDialog, OpenFileResult, WindowsFileDialog, pick_markdown_file_with};
     use crate::ViewerError;
     use std::path::{Path, PathBuf};
 
@@ -386,8 +386,10 @@ mod tests {
             error.user_message(),
             "MDLuma could not open the file selection dialog."
         );
-        assert!(error
-            .operator_diagnostic()
-            .contains("editor dialog failure"));
+        assert!(
+            error
+                .operator_diagnostic()
+                .contains("editor dialog failure")
+        );
     }
 }

@@ -1,5 +1,5 @@
-use crate::sciter::ffi::SciterWindowHandle;
 use crate::ViewerError;
+use crate::sciter::ffi::SciterWindowHandle;
 #[cfg(windows)]
 use windows_sys::Win32::UI::WindowsAndMessaging::{SW_MAXIMIZE, SW_MINIMIZE, SW_RESTORE, WM_CLOSE};
 
@@ -230,7 +230,7 @@ fn runtime_post_message(
 
 #[cfg(windows)]
 #[link(name = "User32")]
-extern "system" {
+unsafe extern "system" {
     fn IsWindow(window: SciterWindowHandle) -> i32;
     fn IsZoomed(window: SciterWindowHandle) -> i32;
     fn ShowWindow(window: SciterWindowHandle, command: i32) -> i32;
@@ -244,7 +244,7 @@ extern "system" {
 
 #[cfg(windows)]
 #[link(name = "dwmapi")]
-extern "system" {
+unsafe extern "system" {
     fn DwmSetWindowAttribute(
         hwnd: SciterWindowHandle,
         attribute: u32,
@@ -256,12 +256,12 @@ extern "system" {
 #[cfg(test)]
 mod tests {
     use super::{
-        close_with, is_maximized_with, minimize_with, set_window_corner_preference,
-        toggle_maximize_with, Win32WindowChrome, WindowChromeController, WindowChromeState,
-        WindowsWindowChrome, SW_MAXIMIZE, SW_MINIMIZE, SW_RESTORE, WM_CLOSE,
+        SW_MAXIMIZE, SW_MINIMIZE, SW_RESTORE, WM_CLOSE, Win32WindowChrome, WindowChromeController,
+        WindowChromeState, WindowsWindowChrome, close_with, is_maximized_with, minimize_with,
+        set_window_corner_preference, toggle_maximize_with,
     };
-    use crate::sciter::ffi::SciterWindowHandle;
     use crate::ViewerError;
+    use crate::sciter::ffi::SciterWindowHandle;
     use std::cell::Cell;
 
     #[test]

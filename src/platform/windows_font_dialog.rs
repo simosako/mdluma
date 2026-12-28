@@ -54,11 +54,11 @@ fn runtime_choose_font(
     use std::os::windows::ffi::OsStringExt;
     use std::ptr::null_mut;
 
-    use windows_sys::Win32::Graphics::Gdi::{GetDC, GetDeviceCaps, ReleaseDC, LOGFONTW};
+    use windows_sys::Win32::Graphics::Gdi::{GetDC, GetDeviceCaps, LOGFONTW, ReleaseDC};
     use windows_sys::Win32::UI::Controls::Dialogs::{
-        ChooseFontW, CommDlgExtendedError, CF_FORCEFONTEXIST, CF_INITTOLOGFONTSTRUCT, CHOOSEFONTW,
+        CF_FORCEFONTEXIST, CF_INITTOLOGFONTSTRUCT, CHOOSEFONTW, ChooseFontW, CommDlgExtendedError,
     };
-    use windows_sys::Win32::UI::WindowsAndMessaging::{GetAncestor, IsWindow, GA_ROOT};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GA_ROOT, GetAncestor, IsWindow};
 
     let owner = owner.and_then(|hwnd| {
         if unsafe { IsWindow(hwnd) } == 0 {

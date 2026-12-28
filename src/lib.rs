@@ -29,19 +29,19 @@ macro_rules! debug_log {
 #[doc(hidden)]
 pub use debug_log::write_debug_log as __write_debug_log;
 
-pub use app::{RenderedDocument, ViewerState, APP_NAME};
+pub use app::{APP_NAME, RenderedDocument, ViewerState};
 pub use document::{DocumentLoader, FileDocumentLoader, SourceDocument};
 pub use errors::{StartupError, ViewerError};
 pub use html_shell::{DefaultHtmlShell, HtmlShell, ShellModel};
 pub use markdown::{
-    ComrakMarkdownRenderer, MarkdownOptions, MarkdownRenderOptions, MarkdownRenderer,
-    DEFAULT_CJK_FRIENDLY_EMPHASIS,
+    ComrakMarkdownRenderer, DEFAULT_CJK_FRIENDLY_EMPHASIS, MarkdownOptions, MarkdownRenderOptions,
+    MarkdownRenderer,
 };
 pub use platform::{
     FileDialog, FontDialog, FontDialogResult, OpenFileResult, WindowChromeController,
     WindowChromeState, WindowsFileDialog, WindowsFontDialog, WindowsWindowChrome,
 };
-pub use sciter::runtime::{RuntimePrerequisites, SciterRuntime, SciterVersion, SCITER_DLL_NAME};
+pub use sciter::runtime::{RuntimePrerequisites, SCITER_DLL_NAME, SciterRuntime, SciterVersion};
 pub use sciter::window::{SciterWindow, ViewerUi};
 pub use ui::{EmbeddedUiAssets, IconName, IconTheme, Theme, UiTextAsset};
 
@@ -232,9 +232,9 @@ where
 
 #[cfg(test)]
 mod tests {
-    use super::{run, StartupController, APP_NAME};
+    use super::{APP_NAME, StartupController, run};
     use crate::errors::ViewerError;
-    use crate::sciter::runtime::{SciterRuntime, SCITER_DLL_NAME};
+    use crate::sciter::runtime::{SCITER_DLL_NAME, SciterRuntime};
     use crate::sciter::runtime_assets::relative_distribution_prerequisite_paths;
     use crate::sciter::window::{
         ViewerCommand, ViewerCommandBinder, ViewerCommandHandler, ViewerUi,
@@ -334,7 +334,9 @@ mod tests {
             .expect_err("missing runtime should stop startup before window creation");
 
         let message = error.to_string();
-        assert!(message.contains("MDLuma cannot start because a required runtime file is missing."));
+        assert!(
+            message.contains("MDLuma cannot start because a required runtime file is missing.")
+        );
         assert!(message.contains("missing runtime file: expected"));
         assert!(message.contains(&runtime_file.display().to_string()));
     }
@@ -365,15 +367,17 @@ mod tests {
         assert_eq!(ui.initial_html.len(), 1);
         assert!(ui.document_html.is_empty());
         assert!(ui.initial_html_bytes() <= 64 * 1024);
-        assert!(ui
-            .latest_initial_html()
-            .contains("class=\"titlebar-drag-region\""));
+        assert!(
+            ui.latest_initial_html()
+                .contains("class=\"titlebar-drag-region\"")
+        );
         assert!(ui.latest_initial_html().contains("data-current-file"));
         assert!(!ui.latest_initial_html().contains("No file open"));
         assert!(ui.latest_initial_html().contains("Open Markdown file"));
-        assert!(ui
-            .latest_initial_html()
-            .contains(r#"data-action="external-editor-setting""#));
+        assert!(
+            ui.latest_initial_html()
+                .contains(r#"data-action="external-editor-setting""#)
+        );
     }
 
     #[derive(Default)]
@@ -473,8 +477,8 @@ mod tests {
 
     // --- Task 3.1: startup plan integration tests ---
 
-    use crate::startup_args::{plan_startup_launch, StartupNotice};
     use crate::StartupError;
+    use crate::startup_args::{StartupNotice, plan_startup_launch};
     use std::ffi::OsString;
 
     fn os(s: &str) -> OsString {

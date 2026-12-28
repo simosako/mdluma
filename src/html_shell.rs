@@ -85,28 +85,70 @@ impl HtmlShell for DefaultHtmlShell {
             ("{{SEARCH_ICON_LIGHT}}", search_icon.light.as_str()),
             ("{{SEARCH_ICON_DARK}}", search_icon.dark.as_str()),
             ("{{SEARCH_PREV_ICON}}", search_prev_icon.current.as_str()),
-            ("{{SEARCH_PREV_ICON_LIGHT}}", search_prev_icon.light.as_str()),
+            (
+                "{{SEARCH_PREV_ICON_LIGHT}}",
+                search_prev_icon.light.as_str(),
+            ),
             ("{{SEARCH_PREV_ICON_DARK}}", search_prev_icon.dark.as_str()),
             ("{{SEARCH_NEXT_ICON}}", search_next_icon.current.as_str()),
-            ("{{SEARCH_NEXT_ICON_LIGHT}}", search_next_icon.light.as_str()),
+            (
+                "{{SEARCH_NEXT_ICON_LIGHT}}",
+                search_next_icon.light.as_str(),
+            ),
             ("{{SEARCH_NEXT_ICON_DARK}}", search_next_icon.dark.as_str()),
             ("{{SEARCH_CLOSE_ICON}}", search_close_icon.current.as_str()),
-            ("{{SEARCH_CLOSE_ICON_LIGHT}}", search_close_icon.light.as_str()),
-            ("{{SEARCH_CLOSE_ICON_DARK}}", search_close_icon.dark.as_str()),
+            (
+                "{{SEARCH_CLOSE_ICON_LIGHT}}",
+                search_close_icon.light.as_str(),
+            ),
+            (
+                "{{SEARCH_CLOSE_ICON_DARK}}",
+                search_close_icon.dark.as_str(),
+            ),
             ("{{MORE_ICON}}", more_icon.current.as_str()),
             ("{{MORE_ICON_LIGHT}}", more_icon.light.as_str()),
             ("{{MORE_ICON_DARK}}", more_icon.dark.as_str()),
-            ("{{WINDOW_MINIMIZE_ICON}}", window_minimize_icon.current.as_str()),
-            ("{{WINDOW_MINIMIZE_ICON_LIGHT}}", window_minimize_icon.light.as_str()),
-            ("{{WINDOW_MINIMIZE_ICON_DARK}}", window_minimize_icon.dark.as_str()),
-            ("{{WINDOW_MAXIMIZE_ICON}}", window_maximize_icon.current.as_str()),
-            ("{{WINDOW_MAXIMIZE_ICON_LIGHT}}", window_maximize_icon.light.as_str()),
-            ("{{WINDOW_MAXIMIZE_ICON_DARK}}", window_maximize_icon.dark.as_str()),
-            ("{{WINDOW_RESTORE_ICON_LIGHT}}", window_restore_icon.light.as_str()),
-            ("{{WINDOW_RESTORE_ICON_DARK}}", window_restore_icon.dark.as_str()),
+            (
+                "{{WINDOW_MINIMIZE_ICON}}",
+                window_minimize_icon.current.as_str(),
+            ),
+            (
+                "{{WINDOW_MINIMIZE_ICON_LIGHT}}",
+                window_minimize_icon.light.as_str(),
+            ),
+            (
+                "{{WINDOW_MINIMIZE_ICON_DARK}}",
+                window_minimize_icon.dark.as_str(),
+            ),
+            (
+                "{{WINDOW_MAXIMIZE_ICON}}",
+                window_maximize_icon.current.as_str(),
+            ),
+            (
+                "{{WINDOW_MAXIMIZE_ICON_LIGHT}}",
+                window_maximize_icon.light.as_str(),
+            ),
+            (
+                "{{WINDOW_MAXIMIZE_ICON_DARK}}",
+                window_maximize_icon.dark.as_str(),
+            ),
+            (
+                "{{WINDOW_RESTORE_ICON_LIGHT}}",
+                window_restore_icon.light.as_str(),
+            ),
+            (
+                "{{WINDOW_RESTORE_ICON_DARK}}",
+                window_restore_icon.dark.as_str(),
+            ),
             ("{{WINDOW_CLOSE_ICON}}", window_close_icon.current.as_str()),
-            ("{{WINDOW_CLOSE_ICON_LIGHT}}", window_close_icon.light.as_str()),
-            ("{{WINDOW_CLOSE_ICON_DARK}}", window_close_icon.dark.as_str()),
+            (
+                "{{WINDOW_CLOSE_ICON_LIGHT}}",
+                window_close_icon.light.as_str(),
+            ),
+            (
+                "{{WINDOW_CLOSE_ICON_DARK}}",
+                window_close_icon.dark.as_str(),
+            ),
             ("{{THEME_ATTR}}", model.theme.theme_attr()),
             ("{{THEME_ICON}}", toggle_icon_url.as_str()),
             ("{{THEME_ICON_LIGHT}}", toggle_icon_url_light.as_str()),
@@ -332,7 +374,7 @@ mod tests {
     use super::{DefaultHtmlShell, HtmlShell, ShellModel};
     use crate::settings::BodyFontSettings;
     use crate::ui::{EmbeddedUiAssets, Theme, UiTextAsset};
-    use crate::{RenderedDocument, ViewerError, ViewerState, APP_NAME};
+    use crate::{APP_NAME, RenderedDocument, ViewerError, ViewerState};
     use std::path::PathBuf;
 
     fn render_test_shell(state: &ViewerState) -> String {
@@ -467,8 +509,8 @@ mod tests {
     }
 
     #[test]
-    fn document_shell_marks_markdown_selection_host_as_selection_boundary_and_keeps_article_read_only(
-    ) {
+    fn document_shell_marks_markdown_selection_host_as_selection_boundary_and_keeps_article_read_only()
+     {
         let state = ViewerState::DocumentLoaded(RenderedDocument {
             path: PathBuf::from(r"C:\\docs\\selection.md"),
             file_name: "selection.md".to_string(),
@@ -521,8 +563,11 @@ mod tests {
         assert!(html.contains("MDLuma could not read the selected Markdown file."));
         assert!(html.contains("data-error-overlay"));
         assert!(html.contains(r#"data-action="error-ok">OK<"#));
-        assert!(!html
-            .contains(r#"<section class="error-area" data-error-area><p class="error-message">"#));
+        assert!(
+            !html.contains(
+                r#"<section class="error-area" data-error-area><p class="error-message">"#
+            )
+        );
         assert_eq!(occurrences(&html, "<header class=\"titlebar\""), 1);
         assert_eq!(occurrences(&html, "<div class=\"titlebar-spacer\""), 1);
         assert_eq!(occurrences(&html, "data-role=\"viewer-viewport\""), 1);

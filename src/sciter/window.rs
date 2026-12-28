@@ -1,18 +1,18 @@
 use crate::sciter::ffi::{
-    sciter_value_to_string, set_native_drop_dispatch, take_pending_native_drops,
-    BehaviorEventParams, ExchangeParams, SciterApi, SciterElementHandle, SciterValue,
-    SciterWindowHandle, ScriptingMethodParams, BEHAVIOR_EVENT_CUSTOM, HANDLE_BEHAVIOR_EVENT,
-    HANDLE_EXCHANGE, HANDLE_SCRIPTING_METHOD_CALL, X_DROP, X_WILL_ACCEPT_DROP,
+    BEHAVIOR_EVENT_CUSTOM, BehaviorEventParams, ExchangeParams, HANDLE_BEHAVIOR_EVENT,
+    HANDLE_EXCHANGE, HANDLE_SCRIPTING_METHOD_CALL, SciterApi, SciterElementHandle, SciterValue,
+    SciterWindowHandle, ScriptingMethodParams, X_DROP, X_WILL_ACCEPT_DROP, sciter_value_to_string,
+    set_native_drop_dispatch, take_pending_native_drops,
 };
 #[cfg(windows)]
 use crate::sciter::ffi::{
-    set_native_shortcut_dispatch, NATIVE_SHORTCUT_EXTERNAL_EDITOR, NATIVE_SHORTCUT_RELOAD,
+    NATIVE_SHORTCUT_EXTERNAL_EDITOR, NATIVE_SHORTCUT_RELOAD, set_native_shortcut_dispatch,
 };
 use crate::sciter::runtime::SciterRuntime;
 use crate::settings::BodyFontSettings;
 use crate::{
-    DefaultHtmlShell, EmbeddedUiAssets, HtmlShell, ShellModel, Theme, ViewerError, ViewerState,
-    WindowChromeController, WindowsWindowChrome, APP_NAME,
+    APP_NAME, DefaultHtmlShell, EmbeddedUiAssets, HtmlShell, ShellModel, Theme, ViewerError,
+    ViewerState, WindowChromeController, WindowsWindowChrome,
 };
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -42,7 +42,7 @@ struct Message {
 #[cfg(test)]
 #[cfg(windows)]
 #[link(name = "User32")]
-extern "system" {
+unsafe extern "system" {
     fn TranslateMessage(message: *const Message) -> i32;
     fn DispatchMessageW(message: *const Message) -> isize;
     fn IsWindow(window: *mut core::ffi::c_void) -> i32;
@@ -986,11 +986,7 @@ mod event_loop_tests {
 
         run_event_loop_with(window, |_| {
             calls += 1;
-            if calls < 2 {
-                1
-            } else {
-                0
-            }
+            if calls < 2 { 1 } else { 0 }
         })
         .expect("windows event loop seam should succeed");
 
@@ -1004,11 +1000,7 @@ mod event_loop_tests {
 
         run_event_loop_with(window, |_| {
             calls += 1;
-            if calls < 3 {
-                1
-            } else {
-                0
-            }
+            if calls < 3 { 1 } else { 0 }
         })
         .expect("event loop should continue until quit");
 
@@ -1046,18 +1038,18 @@ impl SciterRuntime {
 #[cfg(test)]
 mod tests {
     use super::{
-        element_string_attribute, parse_routed_command_from_behavior_event,
+        BehaviorEventParams, HANDLE_BEHAVIOR_EVENT, HANDLE_SCRIPTING_METHOD_CALL, HandlerBinding,
+        SciterValue, SciterWindow, ViewerCommand, ViewerCommandHandler, ViewerUi,
+        WindowChromeAction, element_string_attribute, parse_routed_command_from_behavior_event,
         parse_scripting_method_call_with, test_custom_event_params, test_scripting_method_params,
-        test_scripting_method_params_with_argv, viewer_command_event_proc, BehaviorEventParams,
-        HandlerBinding, SciterValue, SciterWindow, ViewerCommand, ViewerCommandHandler, ViewerUi,
-        WindowChromeAction, HANDLE_BEHAVIOR_EVENT, HANDLE_SCRIPTING_METHOD_CALL,
+        test_scripting_method_params_with_argv, viewer_command_event_proc,
     };
+    use crate::ViewerError;
+    #[cfg(windows)]
+    use crate::sciter::ffi::{NATIVE_SHORTCUT_EXTERNAL_EDITOR, NATIVE_SHORTCUT_RELOAD};
     use crate::sciter::ffi::{
         SciterApi, SciterCallback, SciterWindowHandle, ScriptingMethodParams,
     };
-    #[cfg(windows)]
-    use crate::sciter::ffi::{NATIVE_SHORTCUT_EXTERNAL_EDITOR, NATIVE_SHORTCUT_RELOAD};
-    use crate::ViewerError;
     use crate::{WindowChromeController, WindowChromeState};
     use std::cell::RefCell;
     use std::path::PathBuf;

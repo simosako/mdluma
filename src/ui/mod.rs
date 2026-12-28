@@ -261,7 +261,9 @@ mod tests {
         assert!(index.contains(
             "<section class=\"copy-status\" data-copy-status aria-live=\"polite\"></section>"
         ));
-        assert!(index.contains("<section class=\"error-area\" data-error-area>{{ERROR}}</section>"));
+        assert!(
+            index.contains("<section class=\"error-area\" data-error-area>{{ERROR}}</section>")
+        );
     }
 
     #[test]

@@ -52,8 +52,8 @@ impl DocumentLoader for FileDocumentLoader {
 #[cfg(test)]
 mod tests {
     use super::{DocumentLoader, FileDocumentLoader};
-    use crate::test_util::unique_test_dir;
     use crate::ViewerError;
+    use crate::test_util::unique_test_dir;
     use std::fs;
     use std::path::{Path, PathBuf};
     use std::time::{SystemTime, UNIX_EPOCH};

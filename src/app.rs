@@ -9,8 +9,8 @@ use crate::open_paths::plan_drop_open;
 use crate::platform::{FileDialog, FontDialog, FontDialogResult, OpenFileResult};
 use crate::sciter::window::{ViewerCommand, ViewerCommandBinder, ViewerCommandHandler, ViewerUi};
 use crate::settings::{
-    BodyFontSettings, Settings, SettingsFile, ThemePreference, WindowGeometry,
-    DEFAULT_CONTENT_MAX_WIDTH_PX,
+    BodyFontSettings, DEFAULT_CONTENT_MAX_WIDTH_PX, Settings, SettingsFile, ThemePreference,
+    WindowGeometry,
 };
 use crate::ui::Theme;
 use crate::viewer_launcher::ViewerChildLauncher;
@@ -711,10 +711,10 @@ mod tests {
     use crate::platform::{FileDialog, FontDialog, FontDialogResult, OpenFileResult};
     use crate::sciter::window::{ViewerCommand, ViewerUi};
     use crate::settings::{
-        BodyFontSettings, Settings, SettingsFile, ThemePreference, DEFAULT_CONTENT_MAX_WIDTH_PX,
+        BodyFontSettings, DEFAULT_CONTENT_MAX_WIDTH_PX, Settings, SettingsFile, ThemePreference,
     };
     use crate::test_util::unique_test_dir;
-    use crate::{RenderedDocument, Theme, ViewerState, APP_NAME};
+    use crate::{APP_NAME, RenderedDocument, Theme, ViewerState};
     use std::cell::RefCell;
     use std::fs;
     use std::path::{Path, PathBuf};
@@ -1613,9 +1613,11 @@ mod tests {
                 }
             );
             assert!(error.user_message().contains("could not read"));
-            assert!(error
-                .operator_diagnostic()
-                .contains(file_path.to_string_lossy().as_ref()));
+            assert!(
+                error
+                    .operator_diagnostic()
+                    .contains(file_path.to_string_lossy().as_ref())
+            );
         } else {
             panic!("expected ErrorVisible state with FileRead variant");
         }
@@ -1654,9 +1656,11 @@ mod tests {
                 }
             );
             assert!(error.user_message().contains("UTF-8"));
-            assert!(error
-                .operator_diagnostic()
-                .contains(file_path.to_string_lossy().as_ref()));
+            assert!(
+                error
+                    .operator_diagnostic()
+                    .contains(file_path.to_string_lossy().as_ref())
+            );
         } else {
             panic!("expected ErrorVisible state with InvalidEncoding variant");
         }
@@ -3916,8 +3920,8 @@ mod tests {
     }
 
     #[test]
-    fn e2e_external_editor_launch_failure_renders_error_html_with_preserved_file_name_and_enabled_control(
-    ) {
+    fn e2e_external_editor_launch_failure_renders_error_html_with_preserved_file_name_and_enabled_control()
+     {
         let (editor_launcher, launched) = StubExternalEditorLauncher::failing();
         let doc = RenderedDocument {
             path: PathBuf::from(r"C:\docs\sample.md"),

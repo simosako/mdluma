@@ -1,6 +1,6 @@
 use crate::{RenderedDocument, SourceDocument, ViewerError};
 use comrak::plugins::syntect::SyntectAdapterBuilder;
-use comrak::{markdown_to_html_with_plugins, options::Plugins, Options};
+use comrak::{Options, markdown_to_html_with_plugins, options::Plugins};
 use std::sync::OnceLock;
 
 pub const DEFAULT_CJK_FRIENDLY_EMPHASIS: bool = true;
@@ -139,9 +139,11 @@ mod tests {
         assert!(rendered.html_body.contains("<h1>Guide</h1>"));
         assert!(rendered.html_body.contains("<table>"));
         assert!(rendered.html_body.contains("<del>removed</del>"));
-        assert!(rendered
-            .html_body
-            .contains("<a href=\"http://www.example.com\">www.example.com</a>"));
+        assert!(
+            rendered
+                .html_body
+                .contains("<a href=\"http://www.example.com\">www.example.com</a>")
+        );
         assert!(rendered.html_body.contains("type=\"checkbox\""));
         assert!(!rendered.html_body.contains("<html"));
         assert!(!rendered.html_body.contains("<body"));
@@ -215,9 +217,11 @@ mod tests {
 
         assert!(rendered.html_body.contains("Paragraph with a footnote"));
         assert!(rendered.html_body.contains("[^1]"));
-        assert!(rendered
-            .html_body
-            .contains("Footnotes stay readable even when unsupported."));
+        assert!(
+            rendered
+                .html_body
+                .contains("Footnotes stay readable even when unsupported.")
+        );
     }
 
     #[test]
@@ -258,9 +262,11 @@ mod tests {
             .expect("render without CJK underscore emphasis");
 
         assert!(rendered.html_body.contains("“︁Git”︁__Hub__"));
-        assert!(rendered
-            .html_body
-            .contains("简体字 / 新字体。︀_Simplified._"));
+        assert!(
+            rendered
+                .html_body
+                .contains("简体字 / 新字体。︀_Simplified._")
+        );
     }
 
     #[test]

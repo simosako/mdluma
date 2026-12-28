@@ -14,7 +14,7 @@ pub fn relative_distribution_prerequisite_paths() -> Vec<PathBuf> {
 
 #[cfg(test)]
 mod tests {
-    use super::{relative_distribution_prerequisite_paths, SCITER_DLL_NAME};
+    use super::{SCITER_DLL_NAME, relative_distribution_prerequisite_paths};
     use std::path::Path;
 
     #[test]

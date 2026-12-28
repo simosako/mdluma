@@ -2,10 +2,10 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
 
+use crate::APP_NAME;
 use crate::errors::ViewerError;
 pub use crate::markdown::DEFAULT_CJK_FRIENDLY_EMPHASIS;
 use crate::ui::Theme;
-use crate::APP_NAME;
 
 pub const DEFAULT_CONTENT_MAX_WIDTH_PX: u16 = 1040;
 const MIN_CONTENT_MAX_WIDTH_PX: u16 = 640;
@@ -275,13 +275,13 @@ fn settings_file_path(local_app_data: Option<PathBuf>, temp_dir: PathBuf) -> Pat
 #[cfg(test)]
 mod tests {
     use super::{
-        settings_file_path, BodyFontSettings, Settings, SettingsFile, ThemePreference,
-        DEFAULT_CJK_FRIENDLY_EMPHASIS, DEFAULT_CONTENT_MAX_WIDTH_PX,
+        BodyFontSettings, DEFAULT_CJK_FRIENDLY_EMPHASIS, DEFAULT_CONTENT_MAX_WIDTH_PX, Settings,
+        SettingsFile, ThemePreference, settings_file_path,
     };
+    use crate::APP_NAME;
     use crate::errors::ViewerError;
     use crate::test_util::unique_test_dir;
     use crate::ui::Theme;
-    use crate::APP_NAME;
     use std::fs;
     use std::path::PathBuf;
 

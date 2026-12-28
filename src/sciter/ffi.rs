@@ -1,4 +1,4 @@
-use crate::sciter::runtime::{SciterRuntimeError, SciterVersion, SCITER_DLL_NAME};
+use crate::sciter::runtime::{SCITER_DLL_NAME, SciterRuntimeError, SciterVersion};
 use std::path::Path;
 #[cfg(windows)]
 use std::path::PathBuf;
@@ -6,9 +6,9 @@ use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 #[cfg(windows)]
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GetSystemMetrics, GWLP_WNDPROC, GWL_STYLE, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN,
-    SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-    SWP_NOZORDER, SW_RESTORE, SW_SHOW, SW_SHOWMINIMIZED, WM_APP, WM_CLOSE, WM_DROPFILES,
+    GWL_STYLE, GWLP_WNDPROC, GetSystemMetrics, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN,
+    SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SW_RESTORE, SW_SHOW, SW_SHOWMINIMIZED, SWP_FRAMECHANGED,
+    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, WM_APP, WM_CLOSE, WM_DROPFILES,
     WM_KEYDOWN, WM_MOUSEWHEEL, WM_NCRBUTTONUP, WM_WINDOWPOSCHANGING, WS_CAPTION, WS_MAXIMIZEBOX,
     WS_MINIMIZEBOX, WS_SYSMENU,
 };
@@ -438,11 +438,7 @@ impl SciterApi {
     fn value_element_count(&self, val: &SciterValue) -> Option<i32> {
         let mut count: i32 = 0;
         let result = unsafe { (self.sciter_value_elements_count)(val, &mut count) };
-        if result == 0 {
-            Some(count)
-        } else {
-            None
-        }
+        if result == 0 { Some(count) } else { None }
     }
 
     #[cfg(windows)]
@@ -1017,78 +1013,84 @@ impl SciterApi {
     unsafe fn load_bindings_from_api_table(
         library: &WindowsLibrary,
     ) -> Result<SciterApiBindings, SciterRuntimeError> {
-        let sciter_api = library.symbol(SCITER_API_EXPORT)?;
-        let api = sciter_api();
-        if api.is_null() {
-            return Err(SciterRuntimeError::ApiUnavailable {
-                message: "SciterAPI returned null API pointer".to_string(),
-            });
-        }
-        let api = &*api;
+        unsafe {
+            let sciter_api = library.symbol(SCITER_API_EXPORT)?;
+            let api = sciter_api();
+            if api.is_null() {
+                return Err(SciterRuntimeError::ApiUnavailable {
+                    message: "SciterAPI returned null API pointer".to_string(),
+                });
+            }
+            let api = &*api;
 
-        Ok(SciterApiBindings {
-            sciter_version: unsafe { required_api_fn(api.SciterVersion, "SciterVersion")? },
-            sciter_create_window: unsafe {
-                required_api_fn(api.SciterCreateWindow, "SciterCreateWindow")?
-            },
-            sciter_load_html: unsafe { required_api_fn(api.SciterLoadHtml, "SciterLoadHtml")? },
-            sciter_set_option: unsafe { required_api_fn(api.SciterSetOption, "SciterSetOption")? },
-            sciter_get_attribute_by_name_cb: unsafe {
-                required_api_fn(api.SciterGetAttributeByNameCB, "SciterGetAttributeByNameCB")?
-            },
-            sciter_get_parent_element: unsafe {
-                required_api_fn(api.SciterGetParentElement, "SciterGetParentElement")?
-            },
-            sciter_get_root_element: unsafe {
-                required_api_fn(api.SciterGetRootElement, "SciterGetRootElement")?
-            },
-            sciter_eval_element_script: unsafe {
-                required_api_fn(api.SciterEvalElementScript, "SciterEvalElementScript")?
-            },
-            sciter_use_element: unsafe {
-                required_api_fn(api.Sciter_UseElement, "Sciter_UseElement")?
-            },
-            sciter_unuse_element: unsafe {
-                required_api_fn(api.Sciter_UnuseElement, "Sciter_UnuseElement")?
-            },
-            sciter_window_attach_event_handler: unsafe {
-                required_api_fn(
+            Ok(SciterApiBindings {
+                sciter_version: required_api_fn(api.SciterVersion, "SciterVersion")?,
+                sciter_create_window: required_api_fn(
+                    api.SciterCreateWindow,
+                    "SciterCreateWindow",
+                )?,
+                sciter_load_html: required_api_fn(api.SciterLoadHtml, "SciterLoadHtml")?,
+                sciter_set_option: required_api_fn(api.SciterSetOption, "SciterSetOption")?,
+                sciter_get_attribute_by_name_cb: required_api_fn(
+                    api.SciterGetAttributeByNameCB,
+                    "SciterGetAttributeByNameCB",
+                )?,
+                sciter_get_parent_element: required_api_fn(
+                    api.SciterGetParentElement,
+                    "SciterGetParentElement",
+                )?,
+                sciter_get_root_element: required_api_fn(
+                    api.SciterGetRootElement,
+                    "SciterGetRootElement",
+                )?,
+                sciter_eval_element_script: required_api_fn(
+                    api.SciterEvalElementScript,
+                    "SciterEvalElementScript",
+                )?,
+                sciter_use_element: required_api_fn(api.Sciter_UseElement, "Sciter_UseElement")?,
+                sciter_unuse_element: required_api_fn(
+                    api.Sciter_UnuseElement,
+                    "Sciter_UnuseElement",
+                )?,
+                sciter_window_attach_event_handler: required_api_fn(
                     api.SciterWindowAttachEventHandler,
                     "SciterWindowAttachEventHandler",
-                )?
-            },
-            sciter_window_detach_event_handler: unsafe {
-                required_api_fn(
+                )?,
+                sciter_window_detach_event_handler: required_api_fn(
                     api.SciterWindowDetachEventHandler,
                     "SciterWindowDetachEventHandler",
-                )?
-            },
-            sciter_value_type: unsafe { required_api_fn(api.ValueType, "ValueType")? },
-            sciter_value_string_data: unsafe {
-                required_api_fn(api.ValueStringData, "ValueStringData")?
-            },
-            sciter_value_init: unsafe { required_api_fn(api.ValueInit, "ValueInit")? },
-            sciter_value_clear: unsafe { required_api_fn(api.ValueClear, "ValueClear")? },
-            sciter_value_string_data_set: unsafe {
-                required_api_fn(api.ValueStringDataSet, "ValueStringDataSet")?
-            },
-            sciter_value_elements_count: unsafe {
-                required_api_fn(api.ValueElementsCount, "ValueElementsCount")?
-            },
-            sciter_value_nth_element_value: unsafe {
-                required_api_fn(api.ValueNthElementValue, "ValueNthElementValue")?
-            },
-            sciter_value_get_value_of_key: unsafe {
-                required_api_fn(api.ValueGetValueOfKey, "ValueGetValueOfKey")?
-            },
-            sciter_update_window: unsafe {
-                required_api_fn(api.SciterUpdateWindow, "SciterUpdateWindow")?
-            },
-            sciter_exec: unsafe { required_api_fn(api.SciterExec, "SciterExec")? },
-            sciter_setup_debug_output: unsafe {
-                required_api_fn(api.SciterSetupDebugOutput, "SciterSetupDebugOutput")?
-            },
-        })
+                )?,
+                sciter_value_type: required_api_fn(api.ValueType, "ValueType")?,
+                sciter_value_string_data: required_api_fn(api.ValueStringData, "ValueStringData")?,
+                sciter_value_init: required_api_fn(api.ValueInit, "ValueInit")?,
+                sciter_value_clear: required_api_fn(api.ValueClear, "ValueClear")?,
+                sciter_value_string_data_set: required_api_fn(
+                    api.ValueStringDataSet,
+                    "ValueStringDataSet",
+                )?,
+                sciter_value_elements_count: required_api_fn(
+                    api.ValueElementsCount,
+                    "ValueElementsCount",
+                )?,
+                sciter_value_nth_element_value: required_api_fn(
+                    api.ValueNthElementValue,
+                    "ValueNthElementValue",
+                )?,
+                sciter_value_get_value_of_key: required_api_fn(
+                    api.ValueGetValueOfKey,
+                    "ValueGetValueOfKey",
+                )?,
+                sciter_update_window: required_api_fn(
+                    api.SciterUpdateWindow,
+                    "SciterUpdateWindow",
+                )?,
+                sciter_exec: required_api_fn(api.SciterExec, "SciterExec")?,
+                sciter_setup_debug_output: required_api_fn(
+                    api.SciterSetupDebugOutput,
+                    "SciterSetupDebugOutput",
+                )?,
+            })
+        }
     }
 }
 
@@ -1113,11 +1115,7 @@ fn capture_window_placement(window: SciterWindowHandle) -> Option<WindowPlacemen
     };
 
     let captured = unsafe { GetWindowPlacement(window, &mut placement) };
-    if captured == 0 {
-        None
-    } else {
-        Some(placement)
-    }
+    if captured == 0 { None } else { Some(placement) }
 }
 
 #[cfg(windows)]
@@ -1545,16 +1543,18 @@ impl WindowsLibrary {
     where
         T: SciterFunctionPointer,
     {
-        let address = GetProcAddress(self.handle, symbol.bytes.as_ptr() as *const i8);
-        if address.is_null() {
-            Err(SciterRuntimeError::ApiUnavailable {
-                message: format!(
-                    "required Sciter symbol {} is unavailable",
-                    symbol.symbol_name
-                ),
-            })
-        } else {
-            Ok(unsafe { T::from_address(address) })
+        unsafe {
+            let address = GetProcAddress(self.handle, symbol.bytes.as_ptr() as *const i8);
+            if address.is_null() {
+                Err(SciterRuntimeError::ApiUnavailable {
+                    message: format!(
+                        "required Sciter symbol {} is unavailable",
+                        symbol.symbol_name
+                    ),
+                })
+            } else {
+                Ok(T::from_address(address))
+            }
         }
     }
 }
@@ -1572,7 +1572,7 @@ impl Drop for WindowsLibrary {
 
 #[cfg(windows)]
 #[link(name = "Kernel32")]
-extern "system" {
+unsafe extern "system" {
     fn LoadLibraryW(path: *const u16) -> *mut core::ffi::c_void;
     fn GetProcAddress(handle: *mut core::ffi::c_void, symbol: *const i8) -> *mut core::ffi::c_void;
     fn FreeLibrary(handle: *mut core::ffi::c_void) -> i32;
@@ -1580,7 +1580,7 @@ extern "system" {
 
 #[cfg(windows)]
 #[link(name = "User32")]
-extern "system" {
+unsafe extern "system" {
     fn GetKeyState(virtual_key: i32) -> i16;
     fn ShowWindow(window: SciterWindowHandle, command: i32) -> i32;
     fn GetWindowLongPtrW(window: SciterWindowHandle, index: i32) -> isize;
@@ -1609,7 +1609,7 @@ extern "system" {
 
 #[cfg(windows)]
 #[link(name = "Shell32")]
-extern "system" {
+unsafe extern "system" {
     fn DragQueryFileW(hdrop: *mut core::ffi::c_void, index: u32, file: *mut u16, cch: u32) -> u32;
     fn DragFinish(hdrop: *mut core::ffi::c_void);
 }
@@ -1729,99 +1729,99 @@ unsafe extern "system" fn deferred_load_wnd_proc(
     wparam: usize,
     lparam: isize,
 ) -> isize {
-    // Right-clicks on window-caption are handled as non-client messages on Windows.
-    // Route this path into JS so recent-files popup behavior stays available even
-    // when Sciter does not dispatch DOM contextmenu events for caption elements.
-    if msg == WM_NCRBUTTONUP && wparam == HTCAPTION {
-        if show_recent_files_popup_from_native_caption(hwnd) {
+    unsafe {
+        // Right-clicks on window-caption are handled as non-client messages on Windows.
+        // Route this path into JS so recent-files popup behavior stays available even
+        // when Sciter does not dispatch DOM contextmenu events for caption elements.
+        if msg == WM_NCRBUTTONUP && wparam == HTCAPTION {
+            if show_recent_files_popup_from_native_caption(hwnd) {
+                return 0;
+            }
+        }
+
+        if msg == WM_DROPFILES {
+            let hdrop = wparam as *mut core::ffi::c_void;
+            let dropped_paths = collect_dropped_file_paths(hdrop);
+            if !dropped_paths.is_empty() {
+                let queue = NATIVE_DROP_QUEUE.get_or_init(|| Mutex::new(Vec::new()));
+                if let Ok(mut pending) = queue.lock() {
+                    pending.push(dropped_paths);
+                }
+            }
+            DragFinish(hdrop);
+            let dispatch_fn = std::ptr::read(std::ptr::addr_of!(DL_DROP_DISPATCH_FN));
+            let dispatch_ctx = std::ptr::read(std::ptr::addr_of!(DL_DROP_DISPATCH_CTX));
+            if let Some(dispatch) = dispatch_fn {
+                if !dispatch_ctx.is_null() {
+                    dispatch(dispatch_ctx);
+                }
+            }
             return 0;
         }
-    }
 
-    if msg == WM_DROPFILES {
-        let hdrop = wparam as *mut core::ffi::c_void;
-        let dropped_paths = collect_dropped_file_paths(hdrop);
-        if !dropped_paths.is_empty() {
-            let queue = NATIVE_DROP_QUEUE.get_or_init(|| Mutex::new(Vec::new()));
-            if let Ok(mut pending) = queue.lock() {
-                pending.push(dropped_paths);
+        if msg == WM_KEYDOWN && wparam == VK_E && is_control_key_down() {
+            let dispatch_fn = std::ptr::read(std::ptr::addr_of!(DL_SHORTCUT_DISPATCH_FN));
+            let dispatch_ctx = std::ptr::read(std::ptr::addr_of!(DL_SHORTCUT_DISPATCH_CTX));
+            if let Some(dispatch) = dispatch_fn {
+                if !dispatch_ctx.is_null() {
+                    dispatch(dispatch_ctx, NATIVE_SHORTCUT_EXTERNAL_EDITOR);
+                    return 0;
+                }
             }
         }
-        unsafe {
-            DragFinish(hdrop);
-        }
-        let dispatch_fn = std::ptr::read(std::ptr::addr_of!(DL_DROP_DISPATCH_FN));
-        let dispatch_ctx = std::ptr::read(std::ptr::addr_of!(DL_DROP_DISPATCH_CTX));
-        if let Some(dispatch) = dispatch_fn {
-            if !dispatch_ctx.is_null() {
-                unsafe { dispatch(dispatch_ctx) };
+
+        if msg == WM_KEYDOWN && wparam == VK_R && is_control_key_down() {
+            let dispatch_fn = std::ptr::read(std::ptr::addr_of!(DL_SHORTCUT_DISPATCH_FN));
+            let dispatch_ctx = std::ptr::read(std::ptr::addr_of!(DL_SHORTCUT_DISPATCH_CTX));
+            if let Some(dispatch) = dispatch_fn {
+                if !dispatch_ctx.is_null() {
+                    dispatch(dispatch_ctx, NATIVE_SHORTCUT_RELOAD);
+                    return 0;
+                }
             }
         }
-        return 0;
-    }
 
-    if msg == WM_KEYDOWN && wparam == VK_E && is_control_key_down() {
-        let dispatch_fn = std::ptr::read(std::ptr::addr_of!(DL_SHORTCUT_DISPATCH_FN));
-        let dispatch_ctx = std::ptr::read(std::ptr::addr_of!(DL_SHORTCUT_DISPATCH_CTX));
-        if let Some(dispatch) = dispatch_fn {
-            if !dispatch_ctx.is_null() {
-                unsafe { dispatch(dispatch_ctx, NATIVE_SHORTCUT_EXTERNAL_EDITOR) };
-                return 0;
+        if msg == WM_WINDOWPOSCHANGING {
+            if std::ptr::read(std::ptr::addr_of!(DL_POSITION_LOCKED)) {
+                let pos = &mut *(lparam as *mut WindowPos);
+                pos.flags |= SWP_NOMOVE | SWP_NOSIZE;
             }
         }
-    }
 
-    if msg == WM_KEYDOWN && wparam == VK_R && is_control_key_down() {
-        let dispatch_fn = std::ptr::read(std::ptr::addr_of!(DL_SHORTCUT_DISPATCH_FN));
-        let dispatch_ctx = std::ptr::read(std::ptr::addr_of!(DL_SHORTCUT_DISPATCH_CTX));
-        if let Some(dispatch) = dispatch_fn {
-            if !dispatch_ctx.is_null() {
-                unsafe { dispatch(dispatch_ctx, NATIVE_SHORTCUT_RELOAD) };
-                return 0;
-            }
+        if msg == WM_CLOSE {
+            capture_normal_window_geometry(hwnd);
         }
-    }
 
-    if msg == WM_WINDOWPOSCHANGING {
-        if std::ptr::read(std::ptr::addr_of!(DL_POSITION_LOCKED)) {
-            let pos = &mut *(lparam as *mut WindowPos);
-            pos.flags |= SWP_NOMOVE | SWP_NOSIZE;
-        }
-    }
-
-    if msg == WM_CLOSE {
-        capture_normal_window_geometry(hwnd);
-    }
-
-    if msg == WM_DL_DEFERRED_LOAD {
-        let pending = std::ptr::replace(std::ptr::addr_of_mut!(DL_PENDING_HTML), None);
-        if let Some(pending) = pending {
-            std::ptr::write(std::ptr::addr_of_mut!(DL_POSITION_LOCKED), true);
-            let _ = (pending.load_fn)(
-                hwnd,
-                pending.html.as_ptr(),
-                pending.html.len() as u32,
-                std::ptr::null(),
-            );
-            std::ptr::write(std::ptr::addr_of_mut!(DL_POSITION_LOCKED), false);
-            if let Some(placement) = pending.placement {
-                restore_window_placement(hwnd, placement);
-                std::ptr::write(
-                    std::ptr::addr_of_mut!(DL_PENDING_PLACEMENT_RESTORE),
-                    Some(placement),
+        if msg == WM_DL_DEFERRED_LOAD {
+            let pending = std::ptr::replace(std::ptr::addr_of_mut!(DL_PENDING_HTML), None);
+            if let Some(pending) = pending {
+                std::ptr::write(std::ptr::addr_of_mut!(DL_POSITION_LOCKED), true);
+                let _ = (pending.load_fn)(
+                    hwnd,
+                    pending.html.as_ptr(),
+                    pending.html.len() as u32,
+                    std::ptr::null(),
                 );
+                std::ptr::write(std::ptr::addr_of_mut!(DL_POSITION_LOCKED), false);
+                if let Some(placement) = pending.placement {
+                    restore_window_placement(hwnd, placement);
+                    std::ptr::write(
+                        std::ptr::addr_of_mut!(DL_PENDING_PLACEMENT_RESTORE),
+                        Some(placement),
+                    );
+                }
+                DragAcceptFiles(hwnd, 0);
+                DragAcceptFiles(hwnd, 1);
             }
-            DragAcceptFiles(hwnd, 0);
-            DragAcceptFiles(hwnd, 1);
+            return 0;
         }
-        return 0;
-    }
 
-    if msg == WM_MOUSEWHEEL {
-        return unsafe { dispatch_normalized_mouse_wheel(hwnd, wparam, lparam) };
-    }
+        if msg == WM_MOUSEWHEEL {
+            return dispatch_normalized_mouse_wheel(hwnd, wparam, lparam);
+        }
 
-    unsafe { call_original_window_proc(hwnd, msg, wparam, lparam) }
+        call_original_window_proc(hwnd, msg, wparam, lparam)
+    }
 }
 
 #[cfg(windows)]
@@ -1852,11 +1852,7 @@ unsafe fn dispatch_normalized_mouse_wheel(
         );
     }
 
-    if dispatched {
-        result
-    } else {
-        0
-    }
+    if dispatched { result } else { 0 }
 }
 
 #[cfg(windows)]
@@ -2348,9 +2344,11 @@ mod tests {
             .expect_err("init script failure should abort window creation");
 
         assert!(matches!(error, SciterRuntimeError::ApiUnavailable { .. }));
-        assert!(error
-            .operator_diagnostic()
-            .contains("extended-frame init script"));
+        assert!(
+            error
+                .operator_diagnostic()
+                .contains("extended-frame init script")
+        );
     }
 
     #[test]

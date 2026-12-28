@@ -32,8 +32,8 @@ mod tests {
     use std::path::Path;
 
     use super::{ExternalEditorLauncher, ProcessExternalEditorLauncher};
-    use crate::test_util::RecordingExternalEditorLauncher;
     use crate::ViewerError;
+    use crate::test_util::RecordingExternalEditorLauncher;
 
     struct FailingLauncher;
 

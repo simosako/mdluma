@@ -51,7 +51,9 @@ impl SciterRuntimeError {
     pub fn user_message(&self) -> String {
         match self {
             Self::MissingDll { .. } => {
-                format!("MDLuma cannot start because the required {SCITER_DLL_NAME} runtime file is missing.")
+                format!(
+                    "MDLuma cannot start because the required {SCITER_DLL_NAME} runtime file is missing."
+                )
             }
             Self::ApiUnavailable { .. } => {
                 "MDLuma cannot start because the rendering runtime is unavailable.".to_string()
@@ -270,9 +272,11 @@ mod tests {
             prerequisites.sciter_dll_path,
             distribution_dir.join(SCITER_DLL_NAME)
         );
-        assert!(prerequisites
-            .required_files
-            .contains(&distribution_dir.join(SCITER_DLL_NAME)));
+        assert!(
+            prerequisites
+                .required_files
+                .contains(&distribution_dir.join(SCITER_DLL_NAME))
+        );
         assert_eq!(prerequisites.required_files.len(), 1);
     }
 
@@ -287,12 +291,16 @@ mod tests {
 
         assert!(error.user_message().contains("MDLuma cannot start"));
         assert!(error.user_message().contains(SCITER_DLL_NAME));
-        assert!(error
-            .operator_diagnostic()
-            .contains("missing Sciter runtime DLL"));
-        assert!(error
-            .operator_diagnostic()
-            .contains(&prerequisites.sciter_dll_path.display().to_string()));
+        assert!(
+            error
+                .operator_diagnostic()
+                .contains("missing Sciter runtime DLL")
+        );
+        assert!(
+            error
+                .operator_diagnostic()
+                .contains(&prerequisites.sciter_dll_path.display().to_string())
+        );
     }
 
     #[test]
@@ -398,9 +406,11 @@ mod tests {
                 message: "SciterVersion symbol unavailable".to_string()
             }
         );
-        assert!(error
-            .user_message()
-            .contains("rendering runtime is unavailable"));
+        assert!(
+            error
+                .user_message()
+                .contains("rendering runtime is unavailable")
+        );
     }
 
     #[test]
@@ -479,10 +489,12 @@ mod tests {
         let prerequisites = RuntimePrerequisites::from_distribution_dir(Path::new("dist"));
 
         assert_eq!(prerequisites.required_files.len(), 1);
-        assert!(prerequisites
-            .required_files
-            .iter()
-            .any(|path| path.ends_with(SCITER_DLL_NAME)));
+        assert!(
+            prerequisites
+                .required_files
+                .iter()
+                .any(|path| path.ends_with(SCITER_DLL_NAME))
+        );
         assert!(!prerequisites.required_files.iter().any(|path| {
             path.components()
                 .any(|component| component.as_os_str().to_string_lossy().contains("sdk"))
