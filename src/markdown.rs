@@ -47,7 +47,8 @@ impl MarkdownOptions {
         options.extension.strikethrough = true;
         options.extension.autolink = true;
         options.extension.tasklist = true;
-        options.extension.tagfilter = true;
+        // comrak 1.x removed the tagfilter extension; raw HTML sanitization is
+        // handled downstream by html_sanitizer::sanitize_body_html().
         options.extension.alerts = true;
         options.extension.cjk_friendly_emphasis = render_options.cjk_friendly_emphasis;
         options.render.r#unsafe = true; // required for raw HTML in markdown; sanitized downstream by sanitize_body_html()
@@ -107,7 +108,6 @@ mod tests {
         assert!(options.extension.strikethrough);
         assert!(options.extension.autolink);
         assert!(options.extension.tasklist);
-        assert!(options.extension.tagfilter);
         assert!(options.extension.alerts);
         assert!(options.extension.cjk_friendly_emphasis);
         assert!(!options.extension.footnotes);
@@ -148,15 +148,19 @@ mod tests {
     }
 
     #[test]
-    fn tagfilter_escapes_disallowed_raw_html_in_viewer_fragment() {
+    fn raw_html_is_sanitized_before_display() {
+        // comrak 1.x removed the tagfilter extension, so raw HTML passes through
+        // rendering; the downstream sanitizer must escape disallowed tags.
         let source = source_document("unsafe.md", "before <script>alert(1)</script> after");
 
         let rendered = ComrakMarkdownRenderer
             .render(&source)
-            .expect("render raw HTML with tagfilter");
+            .expect("render raw HTML");
 
-        assert!(rendered.html_body.contains("&lt;script"));
-        assert!(!rendered.html_body.contains("<script>"));
+        let sanitized = crate::html_sanitizer::sanitize_body_html(&rendered.html_body, None);
+
+        assert!(sanitized.contains("&lt;script&gt;"));
+        assert!(!sanitized.contains("<script>"));
     }
 
     #[test]
