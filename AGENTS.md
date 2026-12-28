@@ -1,6 +1,6 @@
 ---
 created: 2026-08-10T17:50
-updated: 2026-12-28T11:09
+updated: 2026-12-28T11:50
 ---
 # Agent Guidelines
 
@@ -38,13 +38,6 @@ Use CodeGraph for:
 The `vendor/` directory is not indexed (excluded via `.gitignore`).
 
 Use `rg` only for exact string matching, or after CodeGraph has identified likely files.
-
-## RTK
-`rtk` is installed. For these shell commands, use `rtk` by simply prefixing the original command and keeping all arguments unchanged: `git`, `gh`, `aws`, `docker`, `rg`, `cargo`, `npm`, `npx`, `pip`, `go`.
-
-If `rtk` itself causes the command to fail or behave incorrectly, rerun the same command without `rtk`.
-
-Skip `rtk` only when raw output is explicitly needed or the user asks for the original command.
 
 ## Language
 - Think in English; respond to the user in Japanese.

@@ -9,7 +9,7 @@ $bindgen = Get-Command bindgen -ErrorAction SilentlyContinue
 if (-not $bindgen) {
     $bindgen = "$env:USERPROFILE\.cargo\bin\bindgen.exe"
     if (-not (Test-Path $bindgen)) {
-        throw "bindgen not found in PATH or at $bindgen. Install it with: rtk cargo install bindgen-cli"
+        throw "bindgen not found in PATH or at $bindgen. Install it with: cargo install bindgen-cli"
     }
 } else {
     $bindgen = $bindgen.Source
