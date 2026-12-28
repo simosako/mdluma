@@ -4,26 +4,23 @@ context: |
   Language: ja
   All artifacts must be written in ja.
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  Target platform is Windows 11/10 (x86_64-pc-windows-msvc) only; cross-platform abstraction is out of scope.
+  MDLuma is a read-only Markdown viewer; do not add file editing, saving, or tab-management behavior.
 skillsScope: project
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
-
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+rules:
+  proposal:
+    - "Capabilities には作業名ではなく永続的な振る舞いの名前を flat な kebab-case で付ける。既存の openspec/specs/ を確認し、同じ振る舞い領域は新規作成せず Modified Capabilities に既存のパスを指定する"
+    - "行動仕様を変えない純粋なリファクタ・ツール整備・ドキュメント変更では、不要な Requirement を作らず skip_specs: true の利用を検討する"
+  specs:
+    - "仕様はユーザーまたは外部から観測できる振る舞いを記述し、内部の関数名・ライブラリ選定・実装手順は書かない（技術的判断は design.md に書く）"
+    - "既存仕様を作成・変更する際は現在のコードとテストを確認し、.kiro/ 配下の記述と矛盾する場合は現在の実装を正とする"
+    - "1 つの Requirement には 1 つの振る舞いだけを書き、説明文は 500 字以内かつ SHALL または MUST を少なくとも 1 つ含めるようにする。各 Scenario は WHEN/GIVEN と THEN を必ず持たせ、openspec validate --strict で検証する"
+  design:
+    - "Sciter のイベント・DOM・ウィンドウ挙動に関わる判断ではブラウザ前提を置かず、vendor/sciter-js-sdk-main の docs・samples・include（ヘッダ）で確認した根拠を記す"
+    - "主要な技術選定では採用案の理由だけでなく、検討した代替案と不採用理由を簡潔に記す"
+operations:
+  apply:
+    guidance:
+      - "MSVC 環境（nmake.exe や link.exe が PATH に無い場合は Enter-Vs）で cargo check と cargo test を実行し、実際の出力で成功を確認する"
+      - "Sciter の表示・イベント・ウィンドウ操作など自動テストだけでは確証が得られない項目は、手動検証の結果または未実施であることを明示する"
