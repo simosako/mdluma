@@ -1,6 +1,6 @@
 ---
 created: 2026-08-10T17:50
-updated: 2026-12-28T11:50
+updated: 2026-12-28T13:12
 ---
 # Agent Guidelines
 
@@ -61,9 +61,10 @@ Commit `openspec/` and `.agents/` contents like any other source.
 - Create a complete change proposal: `/openspec-propose <change-name>`
 - Revise an existing change's artifacts: `/openspec-update-change`
 - Implement the tasks: `/openspec-apply-change`
-- Verify the implementation against the change: `/openspec-verify-change` (expanded profile)
 - Merge spec deltas without archiving: `/openspec-sync-specs`
 - Finalize: `/openspec-archive-change` — updates main specs and moves the change to `openspec/changes/archive/`
+
+Verify implementation quality inside apply (run `cargo check` / `cargo test`, cite fresh output) and with manual app checks before archiving; there is no separate verify skill — the installed CLI offers only the `core` profile.
 
 If the current task matches an OpenSpec skill, invoke that skill instead of improvising.
 
