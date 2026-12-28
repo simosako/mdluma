@@ -43,7 +43,8 @@ cargo test
 ## Releases
 
 Releases are automated with GitHub Actions (`.github/workflows/release.yml`).
-Pushing a `v*` tag builds a Windows release zip and publishes a GitHub release:
+Pushing a `v*` tag builds a Windows release zip and publishes a GitHub release
+with auto-generated release notes:
 
 ```bash
 # 1. Bump the version in Cargo.toml (Cargo.lock updates on the next cargo command)
@@ -53,9 +54,9 @@ git push origin v0.4.10
 ```
 
 The workflow attaches `mdluma-<tag>.zip` containing `mdluma.exe`, `sciter.dll`,
-`README.md` and Sciter license files. Tags containing `-` (e.g. `v1.0.0-rc.1`)
-are published as prereleases; plain `vX.Y.Z` tags must match the version in
-`Cargo.toml` or the build fails.
+`README.md` and Sciter license files. Re-pushing a tag refreshes the release
+assets in place.
+
 
 
 ## Developer Resources

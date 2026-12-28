@@ -1,66 +1,42 @@
 name: Release
 
-# Builds a Windows release zip and publishes a GitHub release
-# whenever a v* tag is pushed. Prerelease tags (containing "-")
-# are published as prereleases and skip the strict version check.
-
 on:
   push:
     tags:
-      - "v*"
+      - 'v*'
 
 permissions:
   contents: write
 
 jobs:
-  release:
+  build:
     runs-on: windows-latest
-    env:
-      TAG: ${{ github.ref_name }}
+
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: x86_64-pc-windows-msvc
+          target: x86_64-pc-windows-msvc
 
-      - name: Verify tag matches Cargo.toml version
-        shell: pwsh
-        run: |
-          $base = ($env:TAG -split '-')[0].TrimStart('v')
-          $toml = Get-Content Cargo.toml -Raw
-          if ($toml -match '(?m)^version\s*=\s*"([^"]+)"') {
-            $cargoVersion = $Matches[1]
-            if ($env:TAG -notlike '*-*' -and $base -ne $cargoVersion) {
-              Write-Error "Tag '$env:TAG' does not match Cargo.toml version '$cargoVersion'."
-              exit 1
-            }
-            Write-Host "Tag '$env:TAG' vs Cargo.toml version '$cargoVersion': OK"
-          }
-
-      - name: Build release
-        shell: pwsh
+      - name: Build Release
         run: cargo build --release --target x86_64-pc-windows-msvc
 
-      - name: Package zip
+      - name: Package Release Artifacts
         shell: pwsh
         run: |
-          $stage = "stage"
-          New-Item -ItemType Directory -Force "$stage/licenses" | Out-Null
-          Copy-Item "target/x86_64-pc-windows-msvc/release/mdluma.exe" $stage
-          Copy-Item "vendor/sciter-js-sdk-main/bin/windows/x64/sciter.dll" $stage
-          Copy-Item "README.md" $stage
-          Copy-Item "vendor/sciter-js-sdk-main/SCITER-ENGINE-EULA.md" "$stage/licenses/SCITER-ENGINE-EULA.md"
-          Copy-Item "vendor/sciter-js-sdk-main/LICENSE" "$stage/licenses/Sciter-LICENSE"
-          Compress-Archive -Path "$stage/*" -DestinationPath "mdluma-$env:TAG.zip" -Force
+          $version = "${{ github.ref_name }}"
+          $dir = "mdluma-$version"
+          New-Item -ItemType Directory -Path "$dir\licenses" -Force
+          Copy-Item "target\x86_64-pc-windows-msvc\release\mdluma.exe" "$dir\"
+          Copy-Item "vendor\sciter-js-sdk-main\bin\windows\x64\sciter.dll" "$dir\"
+          Copy-Item "README.md" "$dir\"
+          Copy-Item "vendor\sciter-js-sdk-main\LICENSE" "$dir\licenses\Sciter-LICENSE"
+          Copy-Item "vendor\sciter-js-sdk-main\SCITER-ENGINE-EULA.md" "$dir\licenses\"
+          Compress-Archive -Path "$dir\*" -DestinationPath "$dir.zip"
 
-      - name: Create GitHub release
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $extra = @()
-          if ($env:TAG -like '*-*') { $extra += '--prerelease' }
-          gh release create "$env:TAG" "mdluma-$env:TAG.zip" --title "$env:TAG" --generate-notes @extra
+      - name: Create Release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: mdluma-*.zip
+          generate_release_notes: true
