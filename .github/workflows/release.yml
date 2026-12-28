@@ -15,6 +15,26 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Verify tag matches Cargo.toml version
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $base = ($tag -split '-')[0].TrimStart('v')
+          $toml = Get-Content Cargo.toml -Raw
+          if ($toml -notmatch '(?m)^version\s*=\s*"([^"]+)"') {
+            Write-Error "::error::Could not read version from Cargo.toml."
+            exit 1
+          }
+          $cargoVersion = $Matches[1]
+          if ($tag -like '*-*') {
+            Write-Host "Prerelease tag '$tag' (Cargo.toml version '$cargoVersion'): skipping strict version match."
+          } elseif ($base -ne $cargoVersion) {
+            Write-Error "::error::Tag '$tag' does not match Cargo.toml version '$cargoVersion'. Bump the version in Cargo.toml before tagging."
+            exit 1
+          } else {
+            Write-Host "Tag '$tag' matches Cargo.toml version '$cargoVersion'."
+          }
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           target: x86_64-pc-windows-msvc

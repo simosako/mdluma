@@ -40,8 +40,8 @@ vendor/sciter-js-sdk-main/bin/windows/*
 vendor/sciter-js-sdk-main/bin/windows/x64/*
 !vendor/sciter-js-sdk-main/bin/windows/x64/sciter.dll
 
-# CocoIndex Code (ccc)
-/.cocoindex_code/
+# CodeGraph (local code index)
+/.codegraph/
 
 # OpenCode
 .opencode/
