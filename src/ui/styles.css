@@ -538,6 +538,29 @@ button:disabled {
   color: inherit;
 }
 
+.markdown-front-matter {
+  box-sizing: border-box;
+  width: *;
+  margin: 0 0 1.25rem;
+  border-radius: 0.5rem;
+  background: var(--viewer-code-bg);
+  color: var(--viewer-code-fg);
+}
+
+.markdown-front-matter-label {
+  padding: 0.5rem 1rem 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #9ca3af;
+}
+
+.markdown-body .markdown-front-matter pre {
+  margin: 0;
+  padding: 0.5rem 1rem 1rem;
+  background: transparent;
+  overflow-x: auto;
+}
+
 .markdown-body table {
   width: 100%;
   border-collapse: collapse;
