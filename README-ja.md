@@ -1,44 +1,66 @@
 # MDLuma
 
-MDLuma は Rust で書かれた、Windows 向けの軽量デスクトップ Markdown ビューアです。
+MDLuma は Rust で書かれた、Windows 向けの軽量な読み取り専用デスクトップ Markdown ビューアです。
 
 ![Windows 11](https://img.shields.io/badge/Windows%2011-0078D4?logo=windows11&logoColor=white)
 ![Rust](https://img.shields.io/badge/Rust-000000?logo=rust&logoColor=white)
 ![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)
 
-**高速な起動と低メモリ使用量**に重点を置いており、Rust によるコンパクトな実装と [Sciter](https://sciter.com)（軽量 HTML/CSS/JS エンジン）によるレンダリングにより、WebView や Electron ベースのアプローチのオーバーヘッドを回避しています。
+**高速な起動と低メモリ使用量**に重点を置いており、Rust によるコンパクトな実装と [Sciter](https://sciter.com)（軽量 HTML/CSS/JS エンジン）によるレンダリングにより、WebView や Electron ベースのアプローチのオーバーヘッドを回避しています。English README: [README.md](README.md)。
 
 ![screenshot](images/mdluma-top.jpg)
 
 ## 機能
 
-- CommonMark（Markdown）構文のレンダリング（テーブル、ハイパーリンク対応）
-- GFM 拡張（タスクリスト、シンタックスハイライトなど）
-- ダーク/ライトテーマの切り替え
-- 外部エディタとの連携
-- フォントのカスタマイズなどの表示設定
+- CommonMark および GFM のレンダリング（テーブル、取り消し線、タスクリスト、自動リンク、`[!NOTE]` 形式のアラート、見出しアンカーリンク）
+- コードブロックのシンタックスハイライト
+- YAML / TOML フロントマターのハイライト表示
+- ファイル内検索（`Ctrl+F`）とダーク/ライトテーマの切り替え
+- ファイルを開く（`Ctrl+O`）、ドラッグ＆ドロップ、コマンドラインからのファイル指定、最近使ったファイル、再読み込み（`Ctrl+R`）
+- 外部エディタとの連携（起動するエディタのパスを変更可能。未設定時はメモ帳を使用）
+- 本文フォントのカスタマイズなどの表示設定（コンテンツの最大幅など）
 
 ## ビルド
 
-現在 `x86_64-pc-windows-msvc` をターゲットとしています。
+MDLuma は Windows 10 / 11（x64）の `x86_64-pc-windows-msvc` ターゲットを対象としています。
 
 必要環境:
 
-- Rust ツールチェーン（edition 2021、rust-version 1.80+）
-- Windows ビルドツール
-- Sciter.js SDK（[開発者リソース](#開発者リソース)を参照）
+- Rust ツールチェーン（edition 2024、Rust 1.89 以降）
+- Visual Studio 2022 Build Tools（MSVC の C++ ビルドツール、`link.exe` などを含むもの）
+- Sciter.js SDK 6.0 のランタイム（`sciter.dll` を `vendor/sciter-js-sdk-main/bin/windows/x64/sciter.dll` に配置してください。[開発者リソース](#開発者リソース)を参照）
 
-ビルド:
+Visual Studio の Developer PowerShell（または `Enter-Vs` などで MSVC 環境を読み込んだシェル）でビルドします:
 
 ```bash
 cargo build --release --target x86_64-pc-windows-msvc
 ```
 
-テスト:
+ビルドスクリプトはアプリケーションアイコンを埋め込み、`vendor/` 内の `sciter.dll` をターゲットのプロファイルディレクトリ（`target/x86_64-pc-windows-msvc/release/`）の `mdluma.exe` の隣へコピーします。UI の HTML/CSS/JS やアイコンは実行ファイルに埋め込まれています。
+
+テスト（同じ MSVC 環境で実行）:
 
 ```bash
 cargo test
 ```
+
+ビルドした実行ファイルを直接起動する場合は、Markdown ファイルのパスを引数で渡せます（1 回の起動あたり最大 10 ファイル。複数ファイルは別ウィンドウで開きます）。ウィンドウへのファイルのドラッグ＆ドロップでも開けます。
+
+## リリース
+
+リリースは GitHub Actions（`.github/workflows/release.yml`）で自動化されています。
+`v*` タグをプッシュすると、Windows 用のリリース zip がビルドされ、自動生成のリリースノート付き GitHub リリースが公開されます:
+
+```bash
+# 1. Cargo.toml の version をタグに合わせて更新（例: "0.4.12"。次回の cargo 実行時に Cargo.lock も更新されます）
+# 2. コミットし、タグを作成してプッシュ
+git tag v0.4.12
+git push origin v0.4.12
+```
+
+プリリリース以外のタグでは、タグのバージョンと `Cargo.toml` の `version` が一致しているかワークフローで検証されます（`v0.4.12-rc.1` のようなプリリリースタグでは厳密な一致チェックはスキップされます）。
+
+ワークフローは `mdluma-<tag>.zip` を添付します。内容は `mdluma.exe`、`sciter.dll`、`README.md`、および `licenses/` フォルダ内の Sciter ライセンスファイルです。同じタグを再プッシュするとリリースの添付ファイルがその場で更新されます。
 
 ## 開発者リソース
 
@@ -51,7 +73,7 @@ cargo test
 
 Sciter SDK のドキュメント（`docs/` フォルダ）は `vendor/sciter-js-sdk-main/docs/` に配置することで、Sciter の API やビヘイビアなどのオフラインリファレンスとして利用できます。
 
-> **注:** このリポジトリでは `sciter.dll` のみを追跡しています。完全な SDK は Sciter のライセンス条件に従い別途入手する必要があります。
+> **注:** このリポジトリの `vendor/` では `sciter.dll` と Sciter のライセンスファイルのみを追跡しています。完全な SDK は Sciter のライセンス条件に従い別途入手する必要があります。
 
 ### sciter.dll の更新
 
@@ -59,17 +81,15 @@ Sciter SDK のドキュメント（`docs/` フォルダ）は `vendor/sciter-js-
 
 ## ランタイムに関する注意事項
 
-MDLuma は組み込みデスクトップ UI に Sciter ランタイムを使用しています。
-
-実行時、アプリケーションに必要な Sciter ファイルと UI アセットがパッケージ化されたアプリケーションと共に配置されている必要があります。
+MDLuma は組み込みデスクトップ UI に Sciter ランタイムを使用しています。実行時、`sciter.dll` は `mdluma.exe` と同じフォルダに配置されている必要があります（HTML/CSS/JS などの外部アセットファイルは不要です）。
 
 ### Sciter DLL のバージョンチェック
 
 MDLuma は起動時に Sciter DLL のバージョンチェックを行い、ビルド時に使用された API との互換性を確認します。
 
-- DLL のフルバージョン（例: `6.0.3.18`）を取得し、デバッグ目的でログに記録します
-- 互換性はメジャーバージョンとマイナーバージョンのみ（例: `6.0`）で検証されます
-- メジャーまたはマイナーバージョンが期待されるバージョンと一致しない場合、MDLuma はユーザーフレンドリーなエラーメッセージを表示して即座に終了します
+- DLL のフルバージョン（例: `6.0.4.9`）を取得し、デバッグ目的でログに記録します
+- 互換性はメジャーバージョンとマイナーバージョンのみ（期待値 `6.0`）で検証されます
+- メジャーまたはマイナーバージョンが期待されるバージョンと一致しない場合、MDLuma は分かりやすいエラーメッセージを表示して即座に終了します
 
 このアプローチにより、パッチ番号やビルド番号の違いは許容しつつ、API レベルの互換性を確保しています。
 
@@ -77,10 +97,10 @@ MDLuma は起動時に Sciter DLL のバージョンチェックを行い、ビ�
 
 設定は `%LOCALAPPDATA%\MDLuma\settings.json`（通常 `C:\Users\<user>\AppData\Local\MDLuma\settings.json`）に保存されます。
 
-ほとんどの設定はアプリケーションの UI から変更可能であり、ファイルを直接編集する必要はありません。主な例外は以下の通りです:
+多くの設定（テーマ、本文フォント、外部エディタ、最近使ったファイル、ウィンドウ位置とサイズ）はアプリケーションの UI から変更・保存されます。手動で編集する主な項目は以下の通りです:
 
-- `content_max_width_px`: コンテンツの最大幅をピクセル単位で指定（デフォルト: `1040`、有効範囲: `640`〜`2400`）
-- `cjk_friendly_emphasis`: `注意：__注意事項__` のようなケースで Comrak の CJK 対応強調構文解析をデフォルトで有効にします。より厳密な CommonMark/GFM 互換のアンダースコア解析を行いたい場合は `false` に設定してください
+- `content_max_width_px`: コンテンツの最大幅をピクセル単位で指定（デフォルト: `1040`、有効範囲: `640`〜`2400`。不正な値の場合は `1040` にフォールバック）
+- `cjk_friendly_emphasis`: `注意：__注意事項__` のようなケースで Comrak の CJK 対応強調構文解析をデフォルトで有効にします（`true`）。より厳密な CommonMark/GFM 互換のアンダースコア解析を行いたい場合は `false` に設定してください
 
 これらの調整が必要な場合は、`settings.json` に次のように追加または変更してください:
 
@@ -93,9 +113,10 @@ MDLuma は起動時に Sciter DLL のバージョンチェックを行い、ビ�
 
 ## 技術スタック
 
-- Rust
-- [Comrak](https://github.com/kivikakk/comrak) — Markdown から HTML への変換
-- [Sciter.js SDK](https://gitlab.com/sciter-engine/sciter-js-sdk) — HTML/CSS/JS ベースのデスクトップ UI レンダリング
+- Rust（edition 2024）
+- [Comrak](https://github.com/kivikakk/comrak) 1.3 — Markdown（CommonMark / GFM）から HTML への変換
+- Syntect（Comrak の `syntect-onig` フィーチャー経由）— コードブロックのシンタックスハイライト
+- [Sciter.js SDK](https://gitlab.com/sciter-engine/sciter-js-sdk) 6.0 — HTML/CSS/JS ベースのデスクトップ UI レンダリング
 
 ## ライセンス
 

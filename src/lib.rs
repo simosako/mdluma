@@ -366,11 +366,12 @@ mod tests {
         let ui = ui.borrow();
         assert_eq!(ui.initial_html.len(), 1);
         assert!(ui.document_html.is_empty());
+        // Allow modest CSS additions (such as front matter cards) over the original 64 KiB baseline.
         assert!(
-            ui.initial_html_bytes() <= 64 * 1024,
+            ui.initial_html_bytes() <= 66 * 1024,
             "startup html baseline exceeded: {} bytes (limit {})",
             ui.initial_html_bytes(),
-            64 * 1024
+            66 * 1024
         );
         assert!(
             ui.latest_initial_html()

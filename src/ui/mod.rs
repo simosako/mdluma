@@ -199,6 +199,9 @@ mod tests {
         assert!(css.contains(".markdown-body"));
         assert!(css.contains(".markdown-body table"));
         assert!(css.contains(".markdown-body pre"));
+        assert!(css.contains(".markdown-front-matter"));
+        assert!(css.contains(".markdown-front-matter-label"));
+        assert!(css.contains(".markdown-body .markdown-front-matter pre"));
         assert!(css.contains("width: *"));
         assert!(css.contains("max-width: 1040px"));
         assert!(css.contains("margin: 0 auto"));
